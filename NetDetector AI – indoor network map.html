@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NetDetector AI – indoor network map</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f5f3;--panel:#fff;--ink:#14201c;--mute:#5b6b65;--line:#d5ddd9;--acc:#0e7a6b;--accink:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1714;--panel:#18231f;--ink:#e6efeb;--mute:#93a49d;--line:#2b3a34;--acc:#3fbfa8;--accink:#06201a}}
+:root[data-theme="dark"]{--bg:#0f1714;--panel:#18231f;--ink:#e6efeb;--mute:#93a49d;--line:#2b3a34;--acc:#3fbfa8;--accink:#06201a}
+html{color-scheme:light dark;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Instrument Sans",system-ui,sans-serif}
+header{padding:18px 20px 6px;max-width:1200px;margin:auto}
+h1{font-size:26px;margin:0;letter-spacing:-.02em}
+header p{margin:4px 0 0;color:var(--mute);max-width:70ch}
+main{max-width:1200px;margin:auto;padding:12px 20px 40px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:16px}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h2{font-size:15px;margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 11px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+button.on,button.pri{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg{display:inline-flex}.seg button{border-radius:0}.seg button:first-child{border-radius:7px 0 0 7px}.seg button:last-child{border-radius:0 7px 7px 0}
+canvas{width:100%;display:block;border:1px solid var(--line);border-radius:8px;cursor:crosshair;touch-action:manipulation;background:#fff}
+.legend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin-top:8px;flex-wrap:wrap}
+.bar{height:9px;width:140px;border-radius:5px;background:linear-gradient(90deg,hsl(0 75% 50%),hsl(40 85% 50%),hsl(120 60% 42%))}
+.stack{display:grid;gap:16px;align-content:start}
+.inp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.inp input{width:100%;padding:6px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border:0}
+.big{font-size:30px;font-weight:700;letter-spacing:-.02em}
+.good{color:var(--acc)}.bad{color:#c2410c}
+.mute{color:var(--mute);font-size:13px}
+.rec{border-left:4px solid var(--acc);padding-left:12px}
+.rank button{display:flex;width:100%;justify-content:space-between;margin-bottom:6px;text-align:left;position:relative;overflow:hidden;padding:9px 12px}
+.rank .fill{position:absolute;left:0;bottom:0;height:4px;border-radius:0 3px 3px 0;transition:width .5s}
+body{font-family:"Bricolage Grotesque",system-ui,sans-serif}
+.hero{position:relative;overflow:hidden;background:#0a1d19;color:#e8fff8;padding:36px 20px 30px;margin-bottom:6px}
+.hero-in{max-width:1200px;margin:auto;position:relative;z-index:1;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:flex-end}
+.hero h1{font-size:clamp(38px,7vw,72px);line-height:.92;letter-spacing:-.045em;font-weight:800;max-width:11ch;margin:0}
+.hero p{margin:14px 0 0;color:#9fc9bd;max-width:44ch}
+.tiles{display:flex;gap:10px;flex-wrap:wrap}
+.tile{border:1px solid rgba(159,201,189,.35);border-radius:12px;padding:10px 14px;min-width:104px;background:rgba(10,29,25,.6)}
+.tile b{display:block;font-size:22px;font-weight:800;color:#5ff0d0;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+.tile span{font-size:12px;color:#9fc9bd}
+.ring{position:absolute;right:8%;top:-40px;width:340px;height:340px;border:2px solid #3fbfa8;border-radius:50%;opacity:0;animation:rip 5s ease-out infinite}
+.ring:nth-child(2){animation-delay:1.6s}.ring:nth-child(3){animation-delay:3.2s}
+@keyframes rip{0%{transform:scale(.15);opacity:.8}100%{transform:scale(1.9);opacity:0}}
+@media(prefers-reduced-motion:reduce){.ring{animation:none;opacity:.25}}
+main>section.card:first-child{background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:18px 18px;border-radius:16px}
+.card{border-radius:14px}
+.card h2{font-size:17px;font-weight:800;letter-spacing:-.01em}
+.seg button{padding:8px 16px}
+.big{font-size:42px;line-height:1;font-weight:800;letter-spacing:-.04em;margin:6px 0}
+.rec{border-left:6px solid var(--acc);background:linear-gradient(120deg,var(--panel),color-mix(in srgb,var(--acc) 12%,var(--panel)))}
+.gauge{--v:0;--c:#999;width:96px;height:96px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--v)*1%),var(--line) 0);display:grid;place-items:center;position:relative;margin:8px 0}
+.gauge::before{content:"";position:absolute;inset:10px;background:var(--panel);border-radius:50%}
+.gauge b{position:relative;font-size:30px;font-weight:800}
+.gwrap{display:flex;gap:16px;align-items:center}
+.gwrap .kvs{flex:1}
+canvas{border-color:#1f5f78;box-shadow:0 10px 30px -14px rgba(0,0,0,.55)}
+.cmpsum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.cmpsum div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel)}.cmpsum b{display:block;font-size:17px}
+.cr{display:grid;grid-template-columns:110px 1fr 92px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.cb{position:relative;height:13px;background:var(--line);border-radius:7px;margin:2px 0;overflow:hidden}.cb i{display:block;height:100%;border-radius:7px;transition:width .5s}.cb em{position:absolute;right:6px;top:-1px;font-size:10px;font-style:normal;font-weight:700;color:var(--ink)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}.cr small{color:var(--mute);text-align:right}
+.brand{display:inline-block;font-weight:800;font-size:18px;letter-spacing:-.01em;color:#5ff0d0;border:1px solid rgba(95,240,208,.4);border-radius:99px;padding:4px 14px;margin-bottom:16px}
+.pill{color:#fff;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;margin-right:4px}
+.chip{display:inline-block;margin:0 6px 6px 0;padding:3px 10px;border-radius:99px;font-size:12px;border:1px solid var(--line)}
+.chip.y{border-color:#16a34a;color:#16a34a;font-weight:600}.chip.n{color:var(--mute);text-decoration:line-through}
+#tip{position:fixed;pointer-events:none;display:none;z-index:20;background:#0a1d19;color:#e8fff8;border:1px solid #3fbfa8;padding:5px 10px;border-radius:8px;font-size:12px;white-space:nowrap}
+</style></head><body>
+<div class="hero"><i class="ring"></i><i class="ring"></i><i class="ring"></i><div class="hero-in"><div><div class="brand">NetDetector AI</div><h1>Find the seat with the signal.</h1><p>Map your floor, test each spot, and NetDetector AI shows where the connection is strong. Faded areas are estimates, not measurements.</p></div><div class="tiles"><div class="tile"><b id="hp">0</b><span>points placed</span></div><div class="tile"><b id="hb">–</b><span>best spot</span></div><div class="tile"><b id="hw">–</b><span>weakest spot</span></div></div></div></div>
+<main>
+<section class="card">
+ <div class="row">
+  <input type="file" id="file" accept="image/*" aria-label="Upload floor plan">
+  <button id="demo" class="pri">Load demo with sample data</button>
+  <button id="all">Auto-test all points (demo)</button><button id="clear">Clear points</button>
+ </div>
+ <div class="row">
+  <div class="seg" role="group" aria-label="Network layer"><button data-l="wifi" class="on">Wi-Fi</button><button data-l="mobile">Mobile data</button></div>
+  <select id="prof" aria-label="Activity profile"><option value="general">General use</option><option value="gaming">Gaming</option><option value="calls">Video calls</option><option value="download">Downloads</option></select>
+  <input id="label" placeholder="Next point label" style="width:150px">
+ </div>
+ <canvas id="cv" width="900" height="580"></canvas>
+ <div class="legend"><span>Weak</span><span class="bar"></span><span>Excellent</span><span>· Solid = near a measurement, faded = estimated · Ring = you are here</span></div>
+ <div id="cmp"></div>
+</section>
+<div class="stack">
+ <section class="card" id="now"></section>
+ <section class="card" id="sel"><h2>Selected point</h2><p class="mute">Click the map to place a point, or click an existing point to select it.</p></section>
+ <section class="card rec" id="rec"><h2>Recommendation</h2><p class="mute">Add readings to at least two points.</p></section>
+ <section class="card"><h2>Ranking</h2><div class="rank" id="rank"><p class="mute">No readings yet.</p></div><div id="flags" class="mute"></div></section>
+</div>
+</main>
+<div id="tip"></div>
+<script>
+const $=s=>document.querySelector(s);const cv=$('#cv'),ctx=cv.getContext('2d');
+const W={general:{dl:.35,ul:.2,ping:.2,jit:.15,loss:.1},gaming:{dl:.1,ul:.1,ping:.4,jit:.3,loss:.1},calls:{dl:.15,ul:.3,ping:.2,jit:.25,loss:.1},download:{dl:.7,ul:.1,ping:.1,jit:.05,loss:.05}};
+let S={pts:[],layer:'wifi',sel:null,cur:null},bg=null,n=1;
+try{const s=JSON.parse(localStorage.getItem('netspot')||'null');if(s&&s.pts){S.pts=s.pts;S.cur=s.cur||null;n=S.pts.length+1}}catch(e){}
+const save=()=>{try{localStorage.setItem('netspot',JSON.stringify({pts:S.pts,cur:S.cur}))}catch(e){}};
+const cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+const med=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+function demoPlan(){const c=document.createElement('canvas');c.width=900;c.height=580;const g=c.getContext('2d');
+ g.fillStyle='#0c2a36';g.fillRect(0,0,900,580);g.strokeStyle='rgba(79,195,240,.12)';g.lineWidth=1;for(let i=0;i<=900;i+=30){g.beginPath();g.moveTo(i,0);g.lineTo(i,580);g.stroke()}for(let i=0;i<=580;i+=30){g.beginPath();g.moveTo(0,i);g.lineTo(900,i);g.stroke()}g.strokeStyle='#4fc3f0';g.lineWidth=4;g.fillStyle='#bfefff';g.font='15px sans-serif';
+ const R=[[20,20,260,230,'Room 101'],[280,20,260,230,'Room 102'],[540,20,340,230,'Common area'],[20,330,260,230,'Room 103'],[280,330,260,230,'Study'],[540,330,340,230,'Balcony']];
+ R.forEach(r=>{g.strokeRect(r[0],r[1],r[2],r[3]);g.fillText(r[4],r[0]+10,r[1]+24)});g.fillStyle='#6fa9bf';g.fillText('Corridor',410,295);bg=c}
+function setBg(src){const i=new Image();i.onload=()=>{bg=i;fit();draw()};i.src=src}
+function fit(){const a=bg.width/bg.height;cv.height=Math.round(cv.width/a)}
+function sample(){const L=[['Room 101',.15,.27],['Room 102',.45,.27],['Common area',.78,.27],['Corridor',.5,.5],['Room 103',.15,.75],['Study',.45,.75],['Balcony',.78,.75]];S.pts=L.map((a,i)=>({id:Date.now()+i,name:a[0],x:a[1],y:a[2],wifi:[],mobile:[]}));const k=S.layer;['wifi','mobile'].forEach(l=>{S.layer=l;S.pts.forEach(p=>{for(let i=0;i<3;i++)p[l].push(sim(p))})});S.layer=k;S.cur=S.sel=S.pts[4].id;n=S.pts.length+1;save()}
+$('#demo').onclick=()=>{demoPlan();fit();sample();ui();draw()};
+$('#all').onclick=()=>{S.pts.forEach(p=>{if(p[S.layer].length<3)for(let i=0;i<3;i++)p[S.layer].push(sim(p))});save();ui();draw()};
+$('#file').onchange=e=>{const f=e.target.files[0];if(f){const r=new FileReader();r.onload=()=>setBg(r.result);r.readAsDataURL(f)}};
+$('#clear').onclick=()=>{S.pts=[];S.sel=S.cur=null;n=1;save();ui();draw()};
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{S.layer=b.dataset.l;document.querySelectorAll('[data-l]').forEach(x=>x.classList.toggle('on',x===b));ui();draw()});
+$('#prof').onchange=()=>{ui();draw()};
+// scoring
+const sc={dl:v=>100*cl(Math.log10(Math.max(v,1))/2,0,1),ul:v=>100*cl(Math.log10(Math.max(v,1))/1.7,0,1),ping:v=>100*cl((200-v)/190,0,1),jit:v=>100*cl((50-v)/50,0,1),loss:v=>100*cl((5-v)/5,0,1)};
+function stat(p,l=S.layer){const r=p[l];if(!r||!r.length)return null;const m={};['dl','ul','ping','jit','loss'].forEach(k=>m[k]=med(r.map(x=>x[k]??0)));
+ const w=W[$('#prof').value];let s=0;for(const k in w)s+=w[k]*sc[k](m[k]);
+ const d=r.map(x=>x.dl),cv_=r.length>1?Math.sqrt(d.reduce((a,x)=>a+(x-med(d))**2,0)/r.length)/(med(d)||1):0;
+ return{m,score:Math.round(s),n:r.length,unstable:r.length>1&&cv_>.35}}
+const col=(s,a=1)=>`hsl(${cl(s,0,100)*1.2} 70% 46% / ${a})`;
+// simulation (demo only): hidden router and window effects
+function sim(p){const l=S.layer;let q;
+ if(l==='wifi'){const d=Math.hypot(p.x-.78,p.y-.28);q=cl(1.05-d*1.25,.06,1)}else{q=cl(.35+.5*(1-p.y)*0+.5*(p.y>.6?.8:.3)+.25*(p.x<.25?1:0),.1,1)}
+ const j=(a,b)=>a*(1+(Math.random()-.5)*b);
+ return{dl:+j(120*q*q+3,.3).toFixed(1),ul:+j(40*q*q+1,.3).toFixed(1),ping:Math.round(j(18+110*(1-q),.35)),jit:+j(3+30*(1-q),.5).toFixed(1),loss:+Math.max(0,(1-q)*4*Math.random()).toFixed(1)}}
+// heatmap (IDW)
+const heat=document.createElement('canvas');
+function drawHeat(){const pts=S.pts.map(p=>({p,s:stat(p)})).filter(o=>o.s);if(!pts.length)return;
+ const gw=70,gh=Math.round(gw*cv.height/cv.width);heat.width=gw;heat.height=gh;const h=heat.getContext('2d'),im=h.createImageData(gw,gh);
+ for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const x=(i+.5)/gw,y=(j+.5)/gh;let nu=0,de=0,dm=9;
+  for(const o of pts){const d=Math.hypot(x-o.p.x,(y-o.p.y)*cv.height/cv.width)+1e-4;dm=Math.min(dm,d);const w=1/(d*d);nu+=w*o.s.score;de+=w}
+  const v=nu/de,conf=cl(1-dm/.35,0,1),a=.18+.5*conf,k=(j*gw+i)*4;
+  const c=hslToRgb(v);im.data[k]=c[0];im.data[k+1]=c[1];im.data[k+2]=c[2];im.data[k+3]=a*255}
+ h.putImageData(im,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(heat,0,0,cv.width,cv.height)}
+function hslToRgb(s){const hh=cl(s,0,100)*1.2/360,ss=.7,l=.46,a=ss*Math.min(l,1-l),f=n=>{const k=(n+hh*12)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return[f(0),f(8),f(4)]}
+function draw(){if(!bg)return;ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(bg,0,0,cv.width,cv.height);drawHeat();
+ S.pts.forEach(p=>{const x=p.x*cv.width,y=p.y*cv.height,s=stat(p);ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fillStyle=s?col(s.score):'#9aa5a0';ctx.fill();ctx.lineWidth=S.sel===p.id?4:2;ctx.strokeStyle=S.sel===p.id?'#111':'#fff';ctx.stroke();
+  if(S.cur===p.id){ctx.beginPath();ctx.arc(x,y,16,0,7);ctx.lineWidth=3;ctx.strokeStyle='#1d4ed8';ctx.stroke()}
+  ctx.font='600 12px sans-serif';ctx.fillStyle='#111';ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.strokeText(p.name+(s?' '+s.score:''),x+13,y+4);ctx.fillText(p.name+(s?' '+s.score:''),x+13,y+4)})}
+function est(x,y){const o=S.pts.map(p=>({p,s:stat(p)})).filter(o=>o.s);if(!o.length)return null;let nu=0,de=0,dm=9;for(const q of o){const d=Math.hypot(x-q.p.x,(y-q.p.y)*cv.height/cv.width)+1e-4;dm=Math.min(dm,d);const w=1/(d*d);nu+=w*q.s.score;de+=w}return{v:Math.round(nu/de),dm}}
+cv.onpointermove=e=>{const r=cv.getBoundingClientRect(),t=$('#tip'),q=est((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);if(!q||e.pointerType==='touch'){t.style.display='none';return}
+ t.textContent=q.v+'/100 · '+(q.dm<.035?'measured':q.dm<.15?'estimated, near a reading':'rough estimate, far from data');t.style.left=e.clientX+14+'px';t.style.top=e.clientY+14+'px';t.style.display='block'};
+cv.onpointerleave=()=>{$('#tip').style.display='none'};
+cv.onclick=e=>{if(!bg)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+ const hit=S.pts.find(p=>Math.hypot((p.x-x)*r.width,(p.y-y)*r.height)<16);
+ if(hit)S.sel=hit.id;else{const name=$('#label').value.trim()||('Point '+n);const p={id:Date.now(),name,x:+x.toFixed(3),y:+y.toFixed(3),wifi:[],mobile:[]};S.pts.push(p);S.sel=p.id;n++;$('#label').value=''}
+ save();ui();draw()};
+const sp=()=>S.pts.find(p=>p.id===S.sel);
+function ui(){const p=sp(),L=S.layer==='wifi'?'Wi-Fi':'Mobile data';
+ if(!p)$('#sel').innerHTML='<h2>Selected point</h2><p class="mute">Click the map to place a point, or click an existing point to select it.</p>';
+ else{const s=stat(p);$('#sel').innerHTML=`<h2>${p.name} · ${L}</h2>
+ <div class="row"><button class="pri" id="simb">Run 3 demo tests</button><button id="here">I am here</button><button id="del">Delete</button></div>
+ <p class="mute">Demo tests simulate a router near the top-right. For real values, enter readings from any speed test below.</p>
+ <div class="inp"><input id="i_dl" placeholder="Down Mbps" inputmode="decimal"><input id="i_ul" placeholder="Up Mbps" inputmode="decimal"><input id="i_ping" placeholder="Ping ms" inputmode="decimal"><input id="i_jit" placeholder="Jitter ms" inputmode="decimal"></div>
+ <div class="row" style="margin-top:8px"><button id="ping">Measure ping/jitter</button><button id="add">Save reading</button></div>
+ ${s?`<div class="gwrap"><div class="gauge" style="--v:${s.score};--c:${col(s.score)}"><b>${s.score}</b></div><div class="kvs mute">Score for ${$('#prof').selectedOptions[0].text.toLowerCase()} on ${L}</div></div><div class="kv"><span>Median down / up</span><b>${s.m.dl.toFixed(1)} / ${s.m.ul.toFixed(1)} Mbps</b></div><div class="kv"><span>Ping / jitter</span><b>${Math.round(s.m.ping)} / ${s.m.jit.toFixed(1)} ms</b></div><div class="kv"><span>Runs</span><b>${s.n}${s.n<3?' (take 3+ for a reliable median)':''}</b></div>`:'<p class="mute">No readings on this layer yet.</p>'}`;
+ $('#simb').onclick=()=>{for(let i=0;i<3;i++)p[S.layer].push(sim(p));save();ui();draw()};
+ $('#here').onclick=()=>{S.cur=p.id;ui();draw()};
+ $('#del').onclick=()=>{S.pts=S.pts.filter(x=>x!==p);S.sel=null;if(S.cur===p.id)S.cur=null;save();ui();draw()};
+ $('#add').onclick=()=>{const g=id=>parseFloat($('#i_'+id).value);const dl=g('dl');if(isNaN(dl)){$('#i_dl').focus();return}
+  p[S.layer].push({dl,ul:g('ul')||0,ping:g('ping')||50,jit:g('jit')||5,loss:0});save();ui();draw()};
+ $('#ping').onclick=async()=>{const b=$('#ping');b.textContent='Measuring…';const t=[];try{for(let i=0;i<10;i++){const a=performance.now();await fetch(location.href.split('#')[0]+'?p='+Math.random(),{method:'HEAD',cache:'no-store'});t.push(performance.now()-a)}
+   const m=med(t);$('#i_ping').value=Math.round(m);$('#i_jit').value=(t.slice(1).reduce((a,x,i)=>a+Math.abs(x-t[i]),0)/(t.length-1)).toFixed(1)}catch(e){}b.textContent='Measure ping/jitter'}}
+ // ranking
+ const rk=S.pts.map(q=>({q,s:stat(q)})).filter(o=>o.s).sort((a,b)=>b.s.score-a.s.score);
+ $('#rank').innerHTML=rk.length?rk.map(o=>`<button data-id="${o.q.id}"><span>${o.q.name}${o.s.unstable?' ⚠':''}</span><b>${o.s.score}</b><i class="fill" style="width:${o.s.score}%;background:${col(o.s.score)}"></i></button>`).join(''):'<p class="mute">No readings yet.</p>';
+ document.querySelectorAll('#rank button').forEach(b=>b.onclick=()=>{S.sel=+b.dataset.id;ui();draw()});
+ const un=rk.filter(o=>o.s.unstable).map(o=>o.q.name),dead=rk.filter(o=>o.s.score<25).map(o=>o.q.name),none=S.pts.filter(q=>!stat(q)).map(q=>q.name);
+ $('#flags').innerHTML=[dead.length?`<p class="bad">Measured dead zones: ${dead.join(', ')}</p>`:'',un.length?`<p>Unstable (speeds vary a lot between runs): ${un.join(', ')}</p>`:'',none.length?`<p>Not yet measured on ${L}: ${none.join(', ')}</p>`:''].join('');
+ const cur=S.pts.find(q=>q.id===S.cur),cs=cur&&stat(cur);let h='<h2>Recommendation</h2>';
+ if(rk.length<2)h+='<p class="mute">Add readings to at least two points on this layer.</p>';
+ else{const b=rk[0],w=rk[rk.length-1];
+  if(!cur)h+=`<p>Best spot on ${L}: <b class="good">${b.q.name}</b> (${b.s.score}/100). Weakest: <b class="bad">${w.q.name}</b> (${w.s.score}/100).</p><p class="mute">Select your point and press “I am here” to get a move suggestion.</p>`;
+  else if(!cs)h+='<p class="mute">Measure your current point first.</p>';
+  else if(b.q===cur)h+=`<p class="big good">Stay put</p><p>${cur.name} is already your best measured spot (${cs.score}/100).</p>`;
+  else h+=`<p class="mute">Move from ${cur.name} (${cs.score}/100) to</p><p class="big good">${b.q.name}</p><p>Score ${b.s.score}/100, about ${b.s.m.dl.toFixed(0)} Mbps down and ${Math.round(b.s.m.ping)} ms ping, versus ${cs.m.dl.toFixed(0)} Mbps and ${Math.round(cs.m.ping)} ms where you are.</p>`}
+ $('#hp').textContent=S.pts.length;$('#hb').textContent=rk.length?rk[0].q.name:'–';$('#hw').textContent=rk.length>1?rk[rk.length-1].q.name:'–';
+ $('#rec').innerHTML=h;nowCard();cmpCard()}
+function cmpCard(){const rows=S.pts.map(p=>({p,w:stat(p,'wifi'),m:stat(p,'mobile')})).filter(o=>o.w||o.m);
+ const top=k=>rows.filter(o=>o[k]).sort((a,b)=>b[k].score-a[k].score)[0],bw=top('w'),bm=top('m');
+ let h='<h2 style="margin-top:16px">Wi-Fi vs mobile data</h2>';
+ if(!rows.length){$('#cmp').innerHTML=h+'<p class="mute">Add readings on both layers to compare them.</p>';return}
+ h+=`<div class="cmpsum"><div><span class="mute">Best Wi-Fi spot</span><b>${bw?bw.p.name+' · '+bw.w.score:'–'}</b></div><div><span class="mute">Best mobile spot</span><b>${bm?bm.p.name+' · '+bm.m.score:'–'}</b></div></div>`;
+ h+=rows.map(o=>{const bar=(s,c)=>s?`<div class="cb"><i style="width:${s.score}%;background:${c}"></i><em>${s.score}</em></div>`:`<div class="cb"><em class="mute">n/a</em></div>`;const d=o.w&&o.m?o.w.score-o.m.score:null,v=d==null?'one layer only':d>5?'Wi-Fi better':d<-5?'Mobile better':'Similar';return `<div class="cr"><span>${o.p.name}</span><div>${bar(o.w,'#0e9f8a')}${bar(o.m,'#d98a1f')}</div><small>${v}</small></div>`}).join('');
+ h+='<div class="legend"><span><i class="sw" style="background:#0e9f8a"></i>Wi-Fi</span><span><i class="sw" style="background:#d98a1f"></i>Mobile data</span><span>Scores use the selected activity profile</span></div>';
+ $('#cmp').innerHTML=h}
+let LT=null;
+async function testNow(){const cur=S.pts.find(q=>q.id===S.cur);if(!cur)return;const b=$('#tn');b.disabled=true;b.textContent='Testing…';
+ const before=stat(cur),t=[];let fails=0;
+ for(let i=0;i<8;i++){const a=performance.now();try{await fetch(location.href.split('#')[0]+'?p='+Math.random(),{method:'HEAD',cache:'no-store'});t.push(performance.now()-a)}catch(e){fails++}}
+ const c=navigator.connection,d=sim(cur);
+ const run={dl:c&&c.downlink?c.downlink:d.dl,ul:d.ul,ping:t.length?Math.round(med(t)):d.ping,jit:t.length>1?+(t.slice(1).reduce((a,x,i)=>a+Math.abs(x-t[i]),0)/(t.length-1)).toFixed(1):d.jit,loss:+(fails/8*100).toFixed(1)};
+ const w=W[$('#prof').value];let s=0;for(const k in w)s+=w[k]*sc[k](run[k]);s=Math.round(s);
+ LT={id:cur.id,run,score:s,prev:before?before.score:null,dScore:before?s-before.score:0};
+ cur[S.layer].push(run);save();ui();draw()}
+const lab=s=>s>=80?['Excellent','#16a34a']:s>=60?['Good','#65a30d']:s>=40?['Average','#ca8a04']:s>=20?['Weak','#ea580c']:['Very weak','#dc2626'];
+function nowCard(){const c=navigator.connection||navigator.mozConnection,cur=S.pts.find(q=>q.id===S.cur),L=S.layer==='wifi'?'Wi-Fi':'Mobile data';
+ let h='<h2>Where you are sitting</h2>';
+ if(!cur)h+='<p class="mute">Select your point on the map and press “I am here”.</p>';
+ else{h+=`<p style="margin:0 0 6px"><b>${cur.name}</b></p>`;
+  ['wifi','mobile'].forEach(l=>{const s=stat(cur,l),nm=l==='wifi'?'Wi-Fi':'Mobile data';if(!s){h+=`<div class="kv"><span>${nm}</span><span class="mute">not measured</span></div>`;return}const t=lab(s.score);h+=`<div class="kv"><span>${nm}</span><b><span class="pill" style="background:${t[1]}">${t[0]}</span>${s.score}/100 · ${s.m.dl.toFixed(0)} Mbps · ${Math.round(s.m.ping)} ms</b></div>`});
+  const a=stat(cur);if(a){const m=a.m,ok=(b,x)=>`<span class="chip ${b?'y':'n'}">${b?'✓':'✗'} ${x}</span>`;h+=`<p class="mute" style="margin:10px 0 6px">On ${L} here you can:</p>`+ok(m.dl>=10&&m.ping<150,'Stream HD')+ok(m.ul>=3&&m.ping<100&&m.jit<30,'Video calls')+ok(m.ping<60&&m.jit<15,'Play online games')+ok(m.dl>=25,'Big downloads')}}
+ if(cur){h+='<div class="row" style="margin:6px 0"><button class="pri" id="tn">Test where I am now</button></div>';
+  if(LT&&LT.id===cur.id){const d=LT.dScore,t=d>=5?['Better than your earlier readings','good']:d<=-5?['Worse than your earlier readings','bad']:['About the same as before',''];h+=`<div class="rec" style="padding:8px 12px;margin-bottom:8px"><b class="${t[1]}">${t[0]}</b><br><span class="mute">Now: ${LT.run.ping} ms ping, ${LT.run.jit} ms jitter, ${LT.run.dl} Mbps down, ${LT.run.loss}% failed pings · score ${LT.score}/100${LT.prev!=null?' vs '+LT.prev+' before':''}. Ping and jitter are live. Download is the browser estimate when available, otherwise a demo value. Upload is a demo value.</span></div>`}}
+ const on=navigator.onLine;h+=`<p class="mute" style="margin:12px 0 4px">Live from your browser right now</p><div class="kv"><span>Status</span><b class="${on?'good':'bad'}">${on?'Online':'Offline'}</b></div>`;
+ if(c){const e=(k,v)=>v==null||v===''?'':`<div class="kv"><span>${k}</span><b>${v}</b></div>`;h+=e('Connection type',c.type)+e('Speed class',c.effectiveType)+e('Estimated downlink',c.downlink!=null?c.downlink+' Mbps':null)+e('Round-trip',c.rtt!=null?c.rtt+' ms':null)}else h+='<p class="mute">This browser does not report connection details. Chrome on Android does.</p>';
+ $('#now').innerHTML=h;if($('#tn'))$('#tn').onclick=testNow}
+addEventListener('online',nowCard);addEventListener('offline',nowCard);try{(navigator.connection||{}).addEventListener('change',nowCard)}catch(e){}
+demoPlan();fit();if(!S.pts.length)sample();ui();draw();
+</script></body></html>
