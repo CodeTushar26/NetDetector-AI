@@ -130,3 +130,6 @@ The vision is simple:
 **Don't adjust your position to the network. Let the network guide you to the right position.**
 
 Made with curiosity, experimentation, and a passion for building technology that solves everyday problems.
+
+
+[![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-Visit_Website-blue?style=for-the-badge)](https://netdetector-ai.embarko.app/)
